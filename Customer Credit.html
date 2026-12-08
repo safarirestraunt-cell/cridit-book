@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAFARI RESTAURANT - Customer Credit & Payment Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+            .print-full {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border: 1px solid #e5e7eb !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gradient-to-r from-emerald-800 via-teal-800 to-emerald-900 text-white shadow-lg sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <div class="bg-amber-400/20 border border-amber-300/30 p-2.5 rounded-xl backdrop-blur-sm">
+                    <i class="fa-solid fa-utensils text-2xl text-amber-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide uppercase text-white">SAFARI RESTAURANT</h1>
+                    <p class="text-xs sm:text-sm text-emerald-200 font-medium">Customer Credit &amp; Payment Management</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons in Header -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="scrollToViewSection()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm cursor-pointer">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>View All</span>
+                </button>
+                <div class="relative inline-block">
+                    <button onclick="toggleBackupMenu()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 text-sm font-medium" title="Export &amp; Backup">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                        <span class="hidden sm:inline">Options</span>
+                    </button>
+                    <div id="backupMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 text-slate-700 py-2 z-50">
+                        <button onclick="exportToCSV()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 font-medium">
+                            <i class="fa-solid fa-file-excel text-emerald-600"></i> Export Excel (CSV)
+                        </button>
+                        <button onclick="window.print()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 font-medium">
+                            <i class="fa-solid fa-print text-blue-600"></i> Print Ledger
+                        </button>
+                        <hr class="my-1 border-slate-100">
+                        <button onclick="downloadBackupJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 font-medium">
+                            <i class="fa-solid fa-download text-indigo-600"></i> Backup Data (JSON)
+                        </button>
+                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer font-medium">
+                            <i class="fa-solid fa-upload text-amber-600"></i> Restore Backup
+                            <input type="file" id="restoreFileInput" accept=".json" class="hidden" onchange="restoreBackupJSON(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- Toast Notification Box -->
+        <div id="toastBox" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+            <div class="bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700">
+                <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+                <span id="toastMessage" class="text-sm font-medium">Saved successfully</span>
+            </div>
+        </div>
+
+        <!-- Dashboard Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Total Credit Given -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Credit Given</p>
+                    <h2 id="statTotalCredit" class="text-2xl font-extrabold text-slate-800 mt-1">₹0</h2>
+                    <p class="text-xs text-slate-400 mt-1">All credit sales</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                </div>
+            </div>
+
+            <!-- Total Cash Received -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Cash Received</p>
+                    <h2 id="statTotalPaid" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</h2>
+                    <p class="text-xs text-slate-400 mt-1">All collected payments</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                </div>
+            </div>
+
+            <!-- Pending Balance -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-rose-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-rose-600 uppercase tracking-wider">Total Balance Due</p>
+                    <h2 id="statTotalPending" class="text-2xl font-extrabold text-rose-600 mt-1">₹0</h2>
+                    <p class="text-xs text-slate-400 mt-1">Pending to collect</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </div>
+            </div>
+
+            <!-- Pending Customers Count -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Customers with Due</p>
+                    <h2 id="statPendingCustomers" class="text-2xl font-extrabold text-amber-600 mt-1">0</h2>
+                    <p class="text-xs text-slate-400 mt-1">Active credit accounts</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick New Entry Form Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden no-print">
+            <div class="bg-slate-800 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-plus-circle text-emerald-400 text-lg"></i>
+                    <h2 id="formHeaderTitle" class="font-bold text-base sm:text-lg">Record New Entry</h2>
+                </div>
+                <span class="text-xs bg-slate-700 text-slate-200 px-3 py-1 rounded-full">Tip: Type an existing customer name to auto-fill phone number</span>
+            </div>
+
+            <form id="creditForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-5">
+                <input type="hidden" id="editRecordId" value="">
+
+                <!-- Entry Mode Selector -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-100 p-1.5 rounded-xl">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="entryMode" value="credit_only" checked onchange="toggleEntryMode()" class="peer hidden">
+                        <div class="text-center py-2.5 px-3 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:shadow transition">
+                            <i class="fa-solid fa-cart-plus mr-1.5"></i> Full Credit Purchase
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="entryMode" value="credit_with_partial" onchange="toggleEntryMode()" class="peer hidden">
+                        <div class="text-center py-2.5 px-3 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-slate-900 peer-checked:shadow transition">
+                            <i class="fa-solid fa-coins mr-1.5"></i> Credit + Partial Cash
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="entryMode" value="payment_only" onchange="toggleEntryMode()" class="peer hidden">
+                        <div class="text-center py-2.5 px-3 rounded-lg text-sm font-semibold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow transition">
+                            <i class="fa-solid fa-money-bill-wave mr-1.5"></i> Cash Received (Payment)
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Customer & Amount Details Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Customer Name -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Customer Name <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="customerName" list="customerSuggestions" oninput="autoFillCustomerPhone()" required
+                                placeholder="e.g. Abdullah K"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium">
+                            <datalist id="customerSuggestions"></datalist>
+                        </div>
+                    </div>
+
+                    <!-- Phone Number -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Phone Number <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-phone"></i>
+                            </span>
+                            <input type="tel" id="customerPhone" required pattern="[0-9+\s-]{8,15}" maxlength="15"
+                                placeholder="9876543210"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium">
+                        </div>
+                    </div>
+
+                    <!-- Credit / Purchase Amount -->
+                    <div id="creditAmountGroup">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Credit / Bill Amount (₹) <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-bold">₹</span>
+                            <input type="number" id="creditAmount" min="0" step="0.01" placeholder="0.00"
+                                class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-bold text-slate-800">
+                        </div>
+                    </div>
+
+                    <!-- Purchase Date -->
+                    <div id="purchaseDateGroup">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Purchase Date <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="purchaseDate"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                    </div>
+
+                    <!-- Paid Amount -->
+                    <div id="paidAmountGroup" class="hidden">
+                        <label class="block text-sm font-semibold text-emerald-700 mb-1.5">
+                            Paid Amount (₹) <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-emerald-600 font-bold">₹</span>
+                            <input type="number" id="paidAmount" min="0" step="0.01" placeholder="0.00"
+                                class="w-full pl-8 pr-4 py-2.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-bold text-emerald-800">
+                        </div>
+                    </div>
+
+                    <!-- Payment Received Date -->
+                    <div id="paymentDateGroup" class="hidden">
+                        <label class="block text-sm font-semibold text-emerald-700 mb-1.5">
+                            Cash Received Date <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="paymentDate"
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div id="paymentMethodGroup" class="hidden">
+                        <label class="block text-sm font-semibold text-emerald-700 mb-1.5">
+                            Payment Method
+                        </label>
+                        <select id="paymentMethod"
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-semibold text-slate-800">
+                            <option value="Cash">Cash</option>
+                            <option value="GPay / UPI">GPay / UPI</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Card">Card</option>
+                        </select>
+                    </div>
+
+                    <!-- Notes / Items -->
+                    <div class="lg:col-span-2">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Items / Notes
+                        </label>
+                        <input type="text" id="notes" placeholder="e.g. Lunch Meals, Tea &amp; Snacks, Bill #104"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                    </div>
+                </div>
+
+                <!-- Submit & Reset Buttons -->
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="resetForm()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-semibold text-sm transition cursor-pointer">
+                        Reset
+                    </button>
+                    <button type="submit" id="submitBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-7 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span id="submitBtnText">Save Entry</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- VIEW ALL LEDGER SECTION -->
+        <section id="viewAllSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-full">
+            <!-- Header Bar with Prominent View Toggle -->
+            <div class="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">Master Credit &amp; Payment Ledger</h2>
+                        <span id="recordCountBadge" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Click "Edit / Add Entry" on any customer to update details or add regular repeat purchases</p>
+                </div>
+
+                <!-- View Mode Switcher Buttons -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button id="btnViewCustomerSummary" onclick="setViewMode('customers')"
+                        class="px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-address-book"></i>
+                        <span>Customer Accounts (Regular Ledger)</span>
+                    </button>
+                    <button id="btnViewAllTransactions" onclick="setViewMode('transactions')"
+                        class="px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">
+                        <i class="fa-solid fa-table-list"></i>
+                        <span>All Transactions (Master List)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Filters Bar -->
+            <div class="p-4 bg-white border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+                <!-- Search Input -->
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="renderTables()"
+                        placeholder="Search by name, phone or note..."
+                        class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                </div>
+
+                <!-- Status Filter -->
+                <div>
+                    <select id="statusFilter" onchange="renderTables()"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium text-slate-700">
+                        <option value="all">All Accounts / Entries</option>
+                        <option value="pending">Pending Balance Due</option>
+                        <option value="paid">Cleared / Settled</option>
+                    </select>
+                </div>
+
+                <!-- Payment Method Filter -->
+                <div>
+                    <select id="methodFilter" onchange="renderTables()"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium text-slate-700">
+                        <option value="all">All Payment Methods</option>
+                        <option value="Pending">Pending (Unpaid)</option>
+                        <option value="Cash">Cash</option>
+                        <option value="GPay / UPI">GPay / UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Card">Card</option>
+                    </select>
+                </div>
+
+                <!-- Date Filter -->
+                <div class="flex gap-2">
+                    <input type="date" id="dateFilter" onchange="renderTables()"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                    <button onclick="clearFilters()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold shrink-0 cursor-pointer" title="Clear Filters">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIEW 1: CUSTOMER-WISE GROUPED SUMMARY (Default for Regular Customers) -->
+            <div id="customersViewContainer" class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3.5 px-4 font-bold">Customer Name &amp; Note</th>
+                            <th class="py-3.5 px-4 font-bold">Phone Number</th>
+                            <th class="py-3.5 px-4 font-bold text-center">Entries</th>
+                            <th class="py-3.5 px-4 font-bold text-right">Total Credit</th>
+                            <th class="py-3.5 px-4 font-bold text-right">Total Paid</th>
+                            <th class="py-3.5 px-4 font-bold text-right">Balance Due</th>
+                            <th class="py-3.5 px-4 font-bold text-center no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customersTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Dynamic Customer Summary Rows Injected Here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW 2: ALL TRANSACTIONS MASTER TABLE -->
+            <div id="transactionsViewContainer" class="hidden overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3.5 px-4 font-bold">Customer &amp; Phone</th>
+                            <th class="py-3.5 px-4 font-bold">Purchase Date</th>
+                            <th class="py-3.5 px-4 font-bold text-right">Credit Amount</th>
+                            <th class="py-3.5 px-4 font-bold text-right">Paid Amount</th>
+                            <th class="py-3.5 px-4 font-bold">Paid Date</th>
+                            <th class="py-3.5 px-4 font-bold">Method</th>
+                            <th class="py-3.5 px-4 font-bold text-right">Entry Balance</th>
+                            <th class="py-3.5 px-4 font-bold text-center no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Dynamic Rows Injected Here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-14 px-4 text-center">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-700">No Records Found</h3>
+                <p class="text-sm text-slate-500 mt-1">Use the form above to record new customer credit or payment entries.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DEDICATED CUSTOMER LEDGER & EDIT MODAL (For Regular Repeat Customers) -->
+    <div id="customerLedgerModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 no-print overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden my-auto">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-slate-800 to-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500/20 text-emerald-300 p-2 rounded-xl">
+                        <i class="fa-solid fa-address-card text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 id="ledgerModalTitle" class="font-bold text-lg">Customer Ledger &amp; Profile</h3>
+                        <p class="text-xs text-slate-300">Edit customer details or add new regular purchases &amp; payments</p>
+                    </div>
+                </div>
+                <button onclick="closeCustomerLedgerModal()" class="text-slate-300 hover:text-white p-2 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+                <!-- Customer Profile & Summary Bar -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <!-- Editable Profile Form -->
+                    <form onsubmit="saveCustomerProfile(event)" class="lg:col-span-7 space-y-3">
+                        <input type="hidden" id="ledgerOriginalKey">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Customer Details (Editable)</span>
+                            <button type="submit" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                <i class="fa-solid fa-check mr-1"></i> Update Details
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name</label>
+                                <input type="text" id="ledgerEditName" required
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                                <input type="tel" id="ledgerEditPhone" required
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">General Customer Note (e.g. Company / Regular Guest)</label>
+                            <input type="text" id="ledgerEditNote" placeholder="Optional customer note..."
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </form>
+
+                    <!-- Customer Live Balance Card -->
+                    <div class="lg:col-span-5 bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-500">Total Purchases (Credit):</span>
+                                <span id="ledgerTotalCredit" class="font-bold text-slate-800">₹0</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-500">Total Cash Paid:</span>
+                                <span id="ledgerTotalPaid" class="font-bold text-emerald-600">₹0</span>
+                            </div>
+                            <hr class="border-slate-100">
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="text-sm font-bold text-slate-700">Net Balance Due:</span>
+                                <span id="ledgerNetBalance" class="text-xl font-extrabold text-rose-600">₹0</span>
+                            </div>
+                        </div>
+                        <div id="ledgerWhatsAppBtnContainer" class="mt-3 pt-2 border-t border-slate-100">
+                            <!-- WhatsApp Button Injected Here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUICK ADD REGULAR PURCHASE OR PAYMENT INSIDE CUSTOMER LEDGER -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-bold text-emerald-900 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-plus text-emerald-600"></i>
+                            <span>Add New Entry for This Customer</span>
+                        </h4>
+                        <div class="flex rounded-lg bg-white p-1 border border-emerald-200 text-xs font-bold">
+                            <button type="button" id="tabLedgerAddCredit" onclick="setLedgerQuickMode('credit')"
+                                class="px-3 py-1.5 rounded-md bg-rose-600 text-white transition cursor-pointer">
+                                + New Credit Purchase
+                            </button>
+                            <button type="button" id="tabLedgerAddPayment" onclick="setLedgerQuickMode('payment')"
+                                class="px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                                + Cash Payment Received
+                            </button>
+                        </div>
+                    </div>
+
+                    <form onsubmit="submitLedgerQuickEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                        <input type="hidden" id="ledgerQuickMode" value="credit">
+                        <div>
+                            <label id="ledgerQuickAmountLabel" class="block text-xs font-bold text-slate-700 mb-1">Credit Amount (₹) *</label>
+                            <input type="number" id="ledgerQuickAmount" required min="0.01" step="0.01" placeholder="0.00"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label id="ledgerQuickDateLabel" class="block text-xs font-bold text-slate-700 mb-1">Purchase Date *</label>
+                            <input type="date" id="ledgerQuickDate" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div id="ledgerQuickMethodWrapper" class="hidden">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Payment Method</label>
+                            <select id="ledgerQuickMethod"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Cash">Cash</option>
+                                <option value="GPay / UPI">GPay / UPI</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Card">Card</option>
+                            </select>
+                        </div>
+                        <div id="ledgerQuickNoteWrapper" class="sm:col-span-1">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Items / Note</label>
+                            <input type="text" id="ledgerQuickNote" placeholder="e.g. Dinner, Tea..."
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                            <button type="submit" id="ledgerQuickSubmitBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2 rounded-xl text-sm shadow transition cursor-pointer">
+                                <i class="fa-solid fa-plus mr-1"></i> Add Purchase Entry
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- CHRONOLOGICAL TRANSACTION HISTORY FOR THIS CUSTOMER -->
+                <div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-2.5 flex items-center justify-between">
+                        <span>Transaction History (All Purchases &amp; Payments)</span>
+                        <span id="ledgerHistoryCount" class="text-xs font-semibold text-slate-500">0 entries</span>
+                    </h4>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-2.5 px-3 font-bold">Date</th>
+                                    <th class="py-2.5 px-3 font-bold">Type &amp; Items/Note</th>
+                                    <th class="py-2.5 px-3 font-bold text-right">Credit (+)</th>
+                                    <th class="py-2.5 px-3 font-bold text-right">Paid (-)</th>
+                                    <th class="py-2.5 px-3 font-bold">Method</th>
+                                    <th class="py-2.5 px-3 font-bold text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledgerHistoryBody" class="divide-y divide-slate-200">
+                                <!-- Individual Customer Entries Injected Here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-100 px-6 py-3.5 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="closeCustomerLedgerModal()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-5 py-2 rounded-xl text-sm transition cursor-pointer">
+                    Done / Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUICK SETTLE / ADD PAYMENT MODAL -->
+    <div id="settleModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-emerald-700 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span>Receive Payment</span>
+                </h3>
+                <button onclick="closeSettleModal()" class="text-emerald-100 hover:text-white text-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitSettlePayment(event)" class="p-5 space-y-4">
+                <input type="hidden" id="settleRecordId">
+                <input type="hidden" id="settleCustomerName">
+                <input type="hidden" id="settleCustomerPhone">
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <p class="text-xs text-slate-500">Customer:</p>
+                    <p id="settleDisplayCustomer" class="font-bold text-slate-800 text-base"></p>
+                    <div class="mt-2 flex items-center justify-between text-sm">
+                        <span class="text-slate-600">Current Balance Due:</span>
+                        <span id="settleDisplayDue" class="font-extrabold text-rose-600 text-base">₹0</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Amount Received (₹) <span class="text-rose-500">*</span></label>
+                    <input type="number" id="settleAmount" required min="0.01" step="0.01"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-base">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Cash Received Date <span class="text-rose-500">*</span></label>
+                        <input type="date" id="settleDate" required
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Payment Method</label>
+                        <select id="settleMethod"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-semibold">
+                            <option value="Cash">Cash</option>
+                            <option value="GPay / UPI">GPay / UPI</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Card">Card</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Note</label>
+                    <input type="text" id="settleNote" placeholder="e.g. Balance settled"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeSettleModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-50 cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl shadow text-sm cursor-pointer">
+                        Save Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRMATION MODAL -->
+    <div id="deleteConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Delete This Entry?</h3>
+            <p class="text-sm text-slate-500">This action cannot be undone. Are you sure you want to remove this record?</p>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirmDeleteBtn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow cursor-pointer">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Storage Keys
+        const STORAGE_KEY = 'safari_restaurant_credit_records_v2';
+        const PROFILE_NOTES_KEY = 'safari_restaurant_customer_notes_v2';
+
+        // Application State
+        let records = [];
+        let customerNotes = {}; // Maps customerKey -> general profile note
+        let currentViewMode = 'customers'; // 'customers' or 'transactions'
+        let pendingDeleteId = null;
+        let activeLedgerCustomerKey = null;
+
+        // Initialize on Page Load
+        window.onload = function() {
+            setDefaultDates();
+            loadData();
+            toggleEntryMode();
+            updateUI();
+        };
+
+        // Set today's date in date inputs
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('purchaseDate').value = today;
+            document.getElementById('paymentDate').value = today;
+            document.getElementById('settleDate').value = today;
+            document.getElementById('ledgerQuickDate').value = today;
+        }
+
+        // Helper to generate consistent customer grouping key
+        function getCustomerKey(phone, name) {
+            const cleanPhone = (phone || '').replace(/\s+/g, '').trim();
+            return cleanPhone ? cleanPhone : (name || '').trim().toLowerCase();
+        }
+
+        // Load data from localStorage
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const rawNotes = localStorage.getItem(PROFILE_NOTES_KEY);
+                if (rawNotes) {
+                    customerNotes = JSON.parse(rawNotes);
+                }
+                if (raw) {
+                    records = JSON.parse(raw);
+                } else {
+                    const today = new Date().toISOString().split('T')[0];
+                    records = [
+                        {
+                            id: 'sample_1',
+                            customerName: 'Rajesh Kumar (Sample)',
+                            customerPhone: '9847012345',
+                            creditAmount: 1500,
+                            paidAmount: 500,
+                            purchaseDate: today,
+                            paymentDate: today,
+                            paymentMethod: 'GPay / UPI',
+                            notes: 'Dinner & Catering Order'
+                        },
+                        {
+                            id: 'sample_2',
+                            customerName: 'Mohammed Ali (Sample)',
+                            customerPhone: '9447098765',
+                            creditAmount: 850,
+                            paidAmount: 0,
+                            purchaseDate: today,
+                            paymentDate: '',
+                            paymentMethod: 'Pending',
+                            notes: 'Regular Lunch Account'
+                        }
+                    ];
+                    customerNotes['9447098765'] = 'Regular daily lunch customer';
+                    saveData();
+                }
+            } catch (e) {
+                console.error('Error loading records:', e);
+                records = [];
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                localStorage.setItem(PROFILE_NOTES_KEY, JSON.stringify(customerNotes));
+            } catch (e) {
+                showToast('Error saving data to browser storage!', 'error');
+            }
+        }
+
+        // Toggle form inputs based on selected entry mode
+        function toggleEntryMode() {
+            const mode = document.querySelector('input[name="entryMode"]:checked').value;
+            const creditAmountGroup = document.getElementById('creditAmountGroup');
+            const purchaseDateGroup = document.getElementById('purchaseDateGroup');
+            const paidAmountGroup = document.getElementById('paidAmountGroup');
+            const paymentDateGroup = document.getElementById('paymentDateGroup');
+            const paymentMethodGroup = document.getElementById('paymentMethodGroup');
+
+            const creditInput = document.getElementById('creditAmount');
+            const paidInput = document.getElementById('paidAmount');
+
+            if (mode === 'credit_only') {
+                creditAmountGroup.classList.remove('hidden');
+                purchaseDateGroup.classList.remove('hidden');
+                paidAmountGroup.classList.add('hidden');
+                paymentDateGroup.classList.add('hidden');
+                paymentMethodGroup.classList.add('hidden');
+                creditInput.required = true;
+                paidInput.required = false;
+            } else if (mode === 'credit_with_partial') {
+                creditAmountGroup.classList.remove('hidden');
+                purchaseDateGroup.classList.remove('hidden');
+                paidAmountGroup.classList.remove('hidden');
+                paymentDateGroup.classList.remove('hidden');
+                paymentMethodGroup.classList.remove('hidden');
+                creditInput.required = true;
+                paidInput.required = true;
+            } else if (mode === 'payment_only') {
+                creditAmountGroup.classList.add('hidden');
+                purchaseDateGroup.classList.add('hidden');
+                paidAmountGroup.classList.remove('hidden');
+                paymentDateGroup.classList.remove('hidden');
+                paymentMethodGroup.classList.remove('hidden');
+                creditInput.required = false;
+                paidInput.required = true;
+            }
+        }
+
+        // Auto-fill phone number when existing customer name is selected
+        function autoFillCustomerPhone() {
+            const nameVal = document.getElementById('customerName').value.trim().toLowerCase();
+            if (!nameVal) return;
+            const match = records.find(r => r.customerName.trim().toLowerCase() === nameVal);
+            if (match && match.customerPhone) {
+                document.getElementById('customerPhone').value = match.customerPhone;
+            }
+        }
+
+        // Handle Add / Edit Form Submit
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById('editRecordId').value;
+            const mode = document.querySelector('input[name="entryMode"]:checked').value;
+            const customerName = document.getElementById('customerName').value.trim();
+            const customerPhone = document.getElementById('customerPhone').value.trim();
+            const notes = document.getElementById('notes').value.trim();
+
+            let creditAmount = 0;
+            let paidAmount = 0;
+            let purchaseDate = document.getElementById('purchaseDate').value;
+            let paymentDate = '';
+            let paymentMethod = 'Pending';
+
+            if (mode === 'credit_only') {
+                creditAmount = parseFloat(document.getElementById('creditAmount').value) || 0;
+                paidAmount = 0;
+                paymentDate = '';
+                paymentMethod = 'Pending';
+            } else if (mode === 'credit_with_partial') {
+                creditAmount = parseFloat(document.getElementById('creditAmount').value) || 0;
+                paidAmount = parseFloat(document.getElementById('paidAmount').value) || 0;
+                paymentDate = document.getElementById('paymentDate').value;
+                paymentMethod = paidAmount > 0 ? document.getElementById('paymentMethod').value : 'Pending';
+            } else if (mode === 'payment_only') {
+                creditAmount = 0;
+                paidAmount = parseFloat(document.getElementById('paidAmount').value) || 0;
+                paymentDate = document.getElementById('paymentDate').value;
+                purchaseDate = paymentDate;
+                paymentMethod = document.getElementById('paymentMethod').value;
+            }
+
+            if (creditAmount <= 0 && paidAmount <= 0) {
+                showToast('Please enter a valid amount!', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = records.findIndex(r => r.id === editId);
+                if (idx !== -1) {
+                    records[idx] = {
+                        ...records[idx],
+                        customerName,
+                        customerPhone,
+                        creditAmount,
+                        paidAmount,
+                        purchaseDate,
+                        paymentDate,
+                        paymentMethod,
+                        notes
+                    };
+                    showToast('Entry updated successfully!');
+                }
+            } else {
+                const newRecord = {
+                    id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    customerName,
+                    customerPhone,
+                    creditAmount,
+                    paidAmount,
+                    purchaseDate,
+                    paymentDate,
+                    paymentMethod,
+                    notes
+                };
+                records.unshift(newRecord);
+                showToast('New entry saved successfully!');
+            }
+
+            saveData();
+            resetForm();
+            updateUI();
+        }
+
+        // Reset form to initial state
+        function resetForm() {
+            document.getElementById('creditForm').reset();
+            document.getElementById('editRecordId').value = '';
+            document.getElementById('formHeaderTitle').innerText = 'Record New Entry';
+            document.getElementById('submitBtnText').innerText = 'Save Entry';
+            document.querySelector('input[name="entryMode"][value="credit_only"]').checked = true;
+            setDefaultDates();
+            toggleEntryMode();
+        }
+
+        // Edit an individual transaction record
+        function editRecord(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            closeCustomerLedgerModal();
+
+            document.getElementById('editRecordId').value = rec.id;
+            document.getElementById('customerName').value = rec.customerName;
+            document.getElementById('customerPhone').value = rec.customerPhone;
+            document.getElementById('notes').value = rec.notes || '';
+
+            if (rec.creditAmount > 0 && rec.paidAmount > 0) {
+                document.querySelector('input[name="entryMode"][value="credit_with_partial"]').checked = true;
+                document.getElementById('creditAmount').value = rec.creditAmount;
+                document.getElementById('paidAmount').value = rec.paidAmount;
+                document.getElementById('purchaseDate').value = rec.purchaseDate;
+                document.getElementById('paymentDate').value = rec.paymentDate || rec.purchaseDate;
+                document.getElementById('paymentMethod').value = rec.paymentMethod !== 'Pending' ? rec.paymentMethod : 'Cash';
+            } else if (rec.creditAmount === 0 && rec.paidAmount > 0) {
+                document.querySelector('input[name="entryMode"][value="payment_only"]').checked = true;
+                document.getElementById('paidAmount').value = rec.paidAmount;
+                document.getElementById('paymentDate').value = rec.paymentDate || rec.purchaseDate;
+                document.getElementById('paymentMethod').value = rec.paymentMethod !== 'Pending' ? rec.paymentMethod : 'Cash';
+            } else {
+                document.querySelector('input[name="entryMode"][value="credit_only"]').checked = true;
+                document.getElementById('creditAmount').value = rec.creditAmount;
+                document.getElementById('purchaseDate').value = rec.purchaseDate;
+            }
+
+            toggleEntryMode();
+            document.getElementById('formHeaderTitle').innerText = 'Edit Transaction Entry';
+            document.getElementById('submitBtnText').innerText = 'Update Entry';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Delete Record Confirmation Flow
+        function promptDeleteRecord(id) {
+            pendingDeleteId = id;
+            document.getElementById('deleteConfirmModal').classList.remove('hidden');
+            document.getElementById('confirmDeleteBtn').onclick = function() {
+                if (pendingDeleteId) {
+                    records = records.filter(r => r.id !== pendingDeleteId);
+                    saveData();
+                    updateUI();
+                    if (activeLedgerCustomerKey) {
+                        refreshCustomerLedgerModal(activeLedgerCustomerKey);
+                    }
+                    showToast('Entry deleted');
+                }
+                closeDeleteModal();
+            };
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            document.getElementById('deleteConfirmModal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // DEDICATED CUSTOMER LEDGER & EDIT MODAL (FOR REGULAR REPEAT CUSTOMERS)
+        // =========================================================================
+        function openCustomerLedger(customerKey) {
+            activeLedgerCustomerKey = customerKey;
+            refreshCustomerLedgerModal(customerKey);
+            setLedgerQuickMode('credit');
+            document.getElementById('ledgerQuickDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('customerLedgerModal').classList.remove('hidden');
+        }
+
+        function closeCustomerLedgerModal() {
+            activeLedgerCustomerKey = null;
+            document.getElementById('customerLedgerModal').classList.add('hidden');
+        }
+
+        function refreshCustomerLedgerModal(customerKey) {
+            const customerRecords = records.filter(r => getCustomerKey(r.customerPhone, r.customerName) === customerKey);
+            if (customerRecords.length === 0) {
+                closeCustomerLedgerModal();
+                return;
+            }
+
+            const latest = customerRecords[0];
+            const custName = latest.customerName;
+            const custPhone = latest.customerPhone;
+            const custNote = customerNotes[customerKey] || '';
+
+            document.getElementById('ledgerModalTitle').innerText = `${custName} — Customer Ledger`;
+            document.getElementById('ledgerOriginalKey').value = customerKey;
+            document.getElementById('ledgerEditName').value = custName;
+            document.getElementById('ledgerEditPhone').value = custPhone;
+            document.getElementById('ledgerEditNote').value = custNote;
+
+            let totalCredit = 0;
+            let totalPaid = 0;
+            customerRecords.forEach(r => {
+                totalCredit += Number(r.creditAmount) || 0;
+                totalPaid += Number(r.paidAmount) || 0;
+            });
+            const netBalance = totalCredit - totalPaid;
+
+            document.getElementById('ledgerTotalCredit').innerText = formatCurrency(totalCredit);
+            document.getElementById('ledgerTotalPaid').innerText = formatCurrency(totalPaid);
+            const netEl = document.getElementById('ledgerNetBalance');
+            netEl.innerText = netBalance > 0 ? formatCurrency(netBalance) : (netBalance < 0 ? `Advance ${formatCurrency(Math.abs(netBalance))}` : '₹0 (Cleared)');
+            netEl.className = `text-xl font-extrabold ${netBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+
+            // WhatsApp Reminder Button
+            const waContainer = document.getElementById('ledgerWhatsAppBtnContainer');
+            if (netBalance > 0 && custPhone) {
+                const cleanPhone = custPhone.replace(/\D/g, '');
+                const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+                const waText = encodeURIComponent(`Hello ${custName}, this is a friendly reminder from SAFARI RESTAURANT. Your pending credit balance is ${formatCurrency(netBalance)}. Kindly settle it at your convenience. Thank you!`);
+                waContainer.innerHTML = `
+                    <a href="https://wa.me/${waPhone}?text=${waText}" target="_blank" rel="noopener noreferrer"
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Send WhatsApp Reminder
+                    </a>
+                `;
+            } else {
+                waContainer.innerHTML = `<p class="text-xs text-center text-emerald-600 font-semibold">Account is up to date</p>`;
+            }
+
+            // Populate History Table
+            document.getElementById('ledgerHistoryCount').innerText = `${customerRecords.length} entries`;
+            const tbody = document.getElementById('ledgerHistoryBody');
+            tbody.innerHTML = customerRecords.map(r => {
+                const credit = Number(r.creditAmount) || 0;
+                const paid = Number(r.paidAmount) || 0;
+                const dateDisplay = credit > 0 ? formatDate(r.purchaseDate) : formatDate(r.paymentDate || r.purchaseDate);
+                const typeBadge = credit > 0 && paid > 0
+                    ? '<span class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Credit + Partial</span>'
+                    : (credit > 0
+                        ? '<span class="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded">Credit Purchase</span>'
+                        : '<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Cash Payment</span>');
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 whitespace-nowrap text-slate-700 font-medium">${dateDisplay}</td>
+                        <td class="py-2.5 px-3">
+                            <div>${typeBadge}</div>
+                            ${r.notes ? `<div class="text-xs text-slate-600 mt-0.5">${escapeHtml(r.notes)}</div>` : ''}
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-bold text-slate-800 whitespace-nowrap">${credit > 0 ? formatCurrency(credit) : '-'}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-600 whitespace-nowrap">${paid > 0 ? formatCurrency(paid) : '-'}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${getMethodBadge(r.paymentMethod)}</td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center gap-1">
+                                <button onclick="editRecord('${r.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer" title="Edit Entry">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="promptDeleteRecord('${r.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer" title="Delete Entry">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Save Edited Customer Profile (Name, Phone, General Note) across all their records
+        function saveCustomerProfile(event) {
+            event.preventDefault();
+            const oldKey = document.getElementById('ledgerOriginalKey').value;
+            const newName = document.getElementById('ledgerEditName').value.trim();
+            const newPhone = document.getElementById('ledgerEditPhone').value.trim();
+            const newNote = document.getElementById('ledgerEditNote').value.trim();
+
+            if (!newName || !newPhone) return;
+
+            records.forEach(r => {
+                if (getCustomerKey(r.customerPhone, r.customerName) === oldKey) {
+                    r.customerName = newName;
+                    r.customerPhone = newPhone;
+                }
+            });
+
+            const newKey = getCustomerKey(newPhone, newName);
+            if (oldKey !== newKey) {
+                delete customerNotes[oldKey];
+            }
+            if (newNote) {
+                customerNotes[newKey] = newNote;
+            } else {
+                delete customerNotes[newKey];
+            }
+
+            activeLedgerCustomerKey = newKey;
+            saveData();
+            updateUI();
+            refreshCustomerLedgerModal(newKey);
+            showToast('Customer details updated!');
+        }
+
+        // Switch Quick Entry Tab inside Customer Ledger Modal
+        function setLedgerQuickMode(mode) {
+            document.getElementById('ledgerQuickMode').value = mode;
+            const tabCredit = document.getElementById('tabLedgerAddCredit');
+            const tabPayment = document.getElementById('tabLedgerAddPayment');
+            const amountLabel = document.getElementById('ledgerQuickAmountLabel');
+            const dateLabel = document.getElementById('ledgerQuickDateLabel');
+            const methodWrapper = document.getElementById('ledgerQuickMethodWrapper');
+            const submitBtn = document.getElementById('ledgerQuickSubmitBtn');
+
+            if (mode === 'credit') {
+                tabCredit.className = 'px-3 py-1.5 rounded-md bg-rose-600 text-white transition cursor-pointer';
+                tabPayment.className = 'px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+                amountLabel.innerText = 'New Credit Amount (₹) *';
+                dateLabel.innerText = 'Purchase Date *';
+                methodWrapper.classList.add('hidden');
+                submitBtn.className = 'bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2 rounded-xl text-sm shadow transition cursor-pointer';
+                submitBtn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Add Purchase Entry';
+            } else {
+                tabPayment.className = 'px-3 py-1.5 rounded-md bg-emerald-600 text-white transition cursor-pointer';
+                tabCredit.className = 'px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+                amountLabel.innerText = 'Cash Received (₹) *';
+                dateLabel.innerText = 'Payment Date *';
+                methodWrapper.classList.remove('hidden');
+                submitBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl text-sm shadow transition cursor-pointer';
+                submitBtn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Record Cash Payment';
+            }
+        }
+
+        // Submit Quick Regular Purchase or Cash Payment directly inside Customer Ledger Modal
+        function submitLedgerQuickEntry(event) {
+            event.preventDefault();
+            const mode = document.getElementById('ledgerQuickMode').value;
+            const custName = document.getElementById('ledgerEditName').value.trim();
+            const custPhone = document.getElementById('ledgerEditPhone').value.trim();
+            const amount = parseFloat(document.getElementById('ledgerQuickAmount').value) || 0;
+            const date = document.getElementById('ledgerQuickDate').value;
+            const method = document.getElementById('ledgerQuickMethod').value;
+            const note = document.getElementById('ledgerQuickNote').value.trim();
+
+            if (amount <= 0) return;
+
+            const newEntry = {
+                id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                customerName: custName,
+                customerPhone: custPhone,
+                creditAmount: mode === 'credit' ? amount : 0,
+                paidAmount: mode === 'payment' ? amount : 0,
+                purchaseDate: date,
+                paymentDate: mode === 'payment' ? date : '',
+                paymentMethod: mode === 'payment' ? method : 'Pending',
+                notes: note || (mode === 'credit' ? 'Regular purchase' : 'Cash payment received')
+            };
+
+            records.unshift(newEntry);
+            saveData();
+
+            document.getElementById('ledgerQuickAmount').value = '';
+            document.getElementById('ledgerQuickNote').value = '';
+
+            updateUI();
+            refreshCustomerLedgerModal(activeLedgerCustomerKey);
+            showToast(mode === 'credit' ? 'Regular purchase added!' : 'Cash payment recorded!');
+        }
+
+        // =========================================================================
+        // QUICK SETTLE / RECEIVE PAYMENT MODAL
+        // =========================================================================
+        function openSettleModal(recordId, customerName, customerPhone, dueAmount) {
+            document.getElementById('settleRecordId').value = recordId || '';
+            document.getElementById('settleCustomerName').value = customerName;
+            document.getElementById('settleCustomerPhone').value = customerPhone;
+            document.getElementById('settleDisplayCustomer').innerText = `${customerName} (${customerPhone})`;
+            document.getElementById('settleDisplayDue').innerText = formatCurrency(dueAmount);
+            document.getElementById('settleAmount').value = dueAmount > 0 ? dueAmount : '';
+            document.getElementById('settleDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('settleNote').value = '';
+            document.getElementById('settleModal').classList.remove('hidden');
+        }
+
+        function closeSettleModal() {
+            document.getElementById('settleModal').classList.add('hidden');
+        }
+
+        function submitSettlePayment(event) {
+            event.preventDefault();
+            const recordId = document.getElementById('settleRecordId').value;
+            const customerName = document.getElementById('settleCustomerName').value;
+            const customerPhone = document.getElementById('settleCustomerPhone').value;
+            const amount = parseFloat(document.getElementById('settleAmount').value) || 0;
+            const date = document.getElementById('settleDate').value;
+            const method = document.getElementById('settleMethod').value;
+            const note = document.getElementById('settleNote').value.trim();
+
+            if (amount <= 0) return;
+
+            if (recordId) {
+                const rec = records.find(r => r.id === recordId);
+                if (rec) {
+                    const currentDue = rec.creditAmount - rec.paidAmount;
+                    if (amount <= currentDue) {
+                        rec.paidAmount = Number((rec.paidAmount + amount).toFixed(2));
+                        rec.paymentDate = date;
+                        rec.paymentMethod = method;
+                        if (note) {
+                            rec.notes = rec.notes ? `${rec.notes} | ${note}` : note;
+                        }
+                    } else {
+                        rec.paidAmount = rec.creditAmount;
+                        rec.paymentDate = date;
+                        rec.paymentMethod = method;
+                        const extra = Number((amount - currentDue).toFixed(2));
+                        records.unshift({
+                            id: 'rec_' + Date.now(),
+                            customerName,
+                            customerPhone,
+                            creditAmount: 0,
+                            paidAmount: extra,
+                            purchaseDate: date,
+                            paymentDate: date,
+                            paymentMethod: method,
+                            notes: note || 'Extra payment received'
+                        });
+                    }
+                }
+            } else {
+                records.unshift({
+                    id: 'rec_' + Date.now(),
+                    customerName,
+                    customerPhone,
+                    creditAmount: 0,
+                    paidAmount: amount,
+                    purchaseDate: date,
+                    paymentDate: date,
+                    paymentMethod: method,
+                    notes: note || 'Credit balance payment'
+                });
+            }
+
+            saveData();
+            closeSettleModal();
+            updateUI();
+            showToast(`Payment of ₹${amount} recorded!`);
+        }
+
+        // Switch between Customer Accounts View & All Transactions View
+        function setViewMode(mode) {
+            currentViewMode = mode;
+            const btnTrans = document.getElementById('btnViewAllTransactions');
+            const btnCust = document.getElementById('btnViewCustomerSummary');
+            const transContainer = document.getElementById('transactionsViewContainer');
+            const custContainer = document.getElementById('customersViewContainer');
+
+            if (mode === 'transactions') {
+                btnTrans.className = 'px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-sm cursor-pointer';
+                btnCust.className = 'px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer';
+                transContainer.classList.remove('hidden');
+                custContainer.classList.add('hidden');
+            } else {
+                btnCust.className = 'px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-emerald-600 text-white shadow-sm cursor-pointer';
+                btnTrans.className = 'px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer';
+                custContainer.classList.remove('hidden');
+                transContainer.classList.add('hidden');
+            }
+            renderTables();
+        }
+
+        // Scroll smoothly to View All Section
+        function scrollToViewSection() {
+            document.getElementById('viewAllSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Clear all search & dropdown filters
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('methodFilter').value = 'all';
+            document.getElementById('dateFilter').value = '';
+            renderTables();
+        }
+
+        // Update Dashboard Stats, Autocomplete Datalist, and Tables
+        function updateUI() {
+            updateDashboardStats();
+            updateCustomerDatalist();
+            renderTables();
+        }
+
+        function updateDashboardStats() {
+            let totalCredit = 0;
+            let totalPaid = 0;
+            const customerBalances = {};
+
+            records.forEach(r => {
+                totalCredit += Number(r.creditAmount) || 0;
+                totalPaid += Number(r.paidAmount) || 0;
+
+                const key = getCustomerKey(r.customerPhone, r.customerName);
+                if (!customerBalances[key]) customerBalances[key] = 0;
+                customerBalances[key] += (Number(r.creditAmount) || 0) - (Number(r.paidAmount) || 0);
+            });
+
+            const totalPending = Math.max(0, totalCredit - totalPaid);
+            const pendingCustomerCount = Object.values(customerBalances).filter(bal => bal > 0.01).length;
+
+            document.getElementById('statTotalCredit').innerText = formatCurrency(totalCredit);
+            document.getElementById('statTotalPaid').innerText = formatCurrency(totalPaid);
+            document.getElementById('statTotalPending').innerText = formatCurrency(totalPending);
+            document.getElementById('statPendingCustomers').innerText = pendingCustomerCount;
+        }
+
+        function updateCustomerDatalist() {
+            const datalist = document.getElementById('customerSuggestions');
+            const uniqueNames = [...new Set(records.map(r => r.customerName.trim()))];
+            datalist.innerHTML = uniqueNames.map(name => `<option value="${escapeHtml(name)}">`).join('');
+        }
+
+        // Render both tables based on filters
+        function renderTables() {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const methodFilter = document.getElementById('methodFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+
+            if (currentViewMode === 'transactions') {
+                const filtered = records.filter(r => {
+                    const due = (Number(r.creditAmount) || 0) - (Number(r.paidAmount) || 0);
+                    const matchesSearch = !search ||
+                        r.customerName.toLowerCase().includes(search) ||
+                        r.customerPhone.includes(search) ||
+                        (r.notes && r.notes.toLowerCase().includes(search));
+
+                    const matchesStatus = statusFilter === 'all' ||
+                        (statusFilter === 'pending' && due > 0.01) ||
+                        (statusFilter === 'paid' && due <= 0.01);
+
+                    const matchesMethod = methodFilter === 'all' || r.paymentMethod === methodFilter;
+                    const matchesDate = !dateFilter || r.purchaseDate === dateFilter || r.paymentDate === dateFilter;
+
+                    return matchesSearch && matchesStatus && matchesMethod && matchesDate;
+                });
+
+                document.getElementById('recordCountBadge').innerText = `${filtered.length} Entries`;
+                renderTransactionsRows(filtered);
+            } else {
+                const groups = {};
+                records.forEach(r => {
+                    const key = getCustomerKey(r.customerPhone, r.customerName);
+                    if (!groups[key]) {
+                        groups[key] = {
+                            key,
+                            customerName: r.customerName,
+                            customerPhone: r.customerPhone,
+                            profileNote: customerNotes[key] || '',
+                            count: 0,
+                            totalCredit: 0,
+                            totalPaid: 0
+                        };
+                    }
+                    groups[key].count += 1;
+                    groups[key].totalCredit += Number(r.creditAmount) || 0;
+                    groups[key].totalPaid += Number(r.paidAmount) || 0;
+                });
+
+                const customerList = Object.values(groups).filter(c => {
+                    const due = c.totalCredit - c.totalPaid;
+                    const matchesSearch = !search ||
+                        c.customerName.toLowerCase().includes(search) ||
+                        c.customerPhone.includes(search) ||
+                        c.profileNote.toLowerCase().includes(search);
+                    const matchesStatus = statusFilter === 'all' ||
+                        (statusFilter === 'pending' && due > 0.01) ||
+                        (statusFilter === 'paid' && due <= 0.01);
+                    return matchesSearch && matchesStatus;
+                });
+
+                document.getElementById('recordCountBadge').innerText = `${customerList.length} Customers`;
+                renderCustomerRows(customerList);
+            }
+        }
+
+        function renderTransactionsRows(list) {
+            const tbody = document.getElementById('transactionsTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = list.map(r => {
+                const credit = Number(r.creditAmount) || 0;
+                const paid = Number(r.paidAmount) || 0;
+                const due = Math.max(0, credit - paid);
+                const isStandalonePayment = credit === 0 && paid > 0;
+                const custKey = getCustomerKey(r.customerPhone, r.customerName);
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition">
+                        <td class="py-3.5 px-4">
+                            <button onclick="openCustomerLedger('${escapeJs(custKey)}')" class="font-bold text-slate-800 hover:text-emerald-700 text-left cursor-pointer">
+                                ${escapeHtml(r.customerName)}
+                            </button>
+                            <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                                <a href="tel:${escapeHtml(r.customerPhone)}" class="hover:text-emerald-600 flex items-center gap-1">
+                                    <i class="fa-solid fa-phone text-[10px]"></i> ${escapeHtml(r.customerPhone)}
+                                </a>
+                            </div>
+                            ${r.notes ? `<div class="text-xs text-slate-400 mt-1 italic">${escapeHtml(r.notes)}</div>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap">
+                            ${isStandalonePayment ? '<span class="text-xs text-slate-400">-</span>' : formatDate(r.purchaseDate)}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-slate-800 whitespace-nowrap">
+                            ${credit > 0 ? formatCurrency(credit) : '<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Payment Received</span>'}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-emerald-600 whitespace-nowrap">
+                            ${paid > 0 ? formatCurrency(paid) : '₹0'}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap">
+                            ${r.paymentDate ? formatDate(r.paymentDate) : '<span class="text-xs text-slate-400">Not Paid</span>'}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            ${getMethodBadge(r.paymentMethod)}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-extrabold whitespace-nowrap ${due > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                            ${due > 0 ? formatCurrency(due) : '₹0 (Cleared)'}
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap no-print">
+                            <div class="flex items-center justify-center gap-1.5">
+                                ${due > 0 ? `
+                                    <button onclick="openSettleModal('${r.id}', '${escapeJs(r.customerName)}', '${escapeJs(r.customerPhone)}', ${due})"
+                                        class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Receive Cash">
+                                        Pay
+                                    </button>
+                                ` : ''}
+                                <button onclick="editRecord('${r.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Edit Entry">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="promptDeleteRecord('${r.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="Delete Entry">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderCustomerRows(list) {
+            const tbody = document.getElementById('customersTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = list.map(c => {
+                const due = c.totalCredit - c.totalPaid;
+                const cleanPhone = c.customerPhone.replace(/\D/g, '');
+                const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+                const waText = encodeURIComponent(`Hello ${c.customerName}, this is a reminder from SAFARI RESTAURANT regarding your pending credit balance of ${formatCurrency(due)}. Please settle it at your convenience. Thank you!`);
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${escapeHtml(c.customerName)}</div>
+                            ${c.profileNote ? `<div class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-note-sticky mr-1 text-amber-500"></i>${escapeHtml(c.profileNote)}</div>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 font-medium">${escapeHtml(c.customerPhone)}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full text-xs font-bold">${c.count}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-slate-800">${formatCurrency(c.totalCredit)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-emerald-600">${formatCurrency(c.totalPaid)}</td>
+                        <td class="py-3.5 px-4 text-right font-extrabold ${due > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                            ${due > 0 ? formatCurrency(due) : '₹0 (Cleared)'}
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap no-print">
+                            <div class="flex items-center justify-center gap-2">
+                                <button onclick="openCustomerLedger('${escapeJs(c.key)}')"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit / Add Entry
+                                </button>
+                                ${due > 0 ? `
+                                    <button onclick="openSettleModal('', '${escapeJs(c.customerName)}', '${escapeJs(c.customerPhone)}', ${due})"
+                                        class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs transition cursor-pointer">
+                                        Receive Cash
+                                    </button>
+                                    <a href="https://wa.me/${waPhone}?text=${waText}" target="_blank" rel="noopener noreferrer"
+                                        class="bg-green-100 hover:bg-green-200 text-green-800 px-2.5 py-1.5 rounded-lg text-xs font-bold transition" title="Send WhatsApp Reminder">
+                                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                                    </a>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Helper: Badge styling for Payment Method
+        function getMethodBadge(method) {
+            switch (method) {
+                case 'Cash':
+                    return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Cash</span>';
+                case 'GPay / UPI':
+                    return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">GPay / UPI</span>';
+                case 'Bank Transfer':
+                    return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Bank Transfer</span>';
+                case 'Card':
+                    return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">Card</span>';
+                default:
+                    return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pending</span>';
+            }
+        }
+
+        // Format Currency in INR
+        function formatCurrency(val) {
+            return '₹' + Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+
+        // Format YYYY-MM-DD to DD-MM-YYYY
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJs(str) {
+            if (!str) return '';
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // Toast Notification Helper
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toastBox');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.innerText = message;
+            iconEl.className = type === 'error'
+                ? 'fa-solid fa-circle-exclamation text-rose-400 text-lg'
+                : 'fa-solid fa-circle-check text-emerald-400 text-lg';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Toggle Backup Dropdown Menu
+        function toggleBackupMenu() {
+            const menu = document.getElementById('backupMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        window.addEventListener('click', function(e) {
+            const menu = document.getElementById('backupMenu');
+            if (menu && !menu.contains(e.target) && !e.target.closest('button[onclick="toggleBackupMenu()"]')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        // Export Records to CSV (Excel)
+        function exportToCSV() {
+            if (records.length === 0) {
+                showToast('No records available to export!', 'error');
+                return;
+            }
+            const headers = ['Customer Name', 'Phone Number', 'Purchase Date', 'Credit Amount', 'Paid Amount', 'Payment Date', 'Payment Method', 'Balance Due', 'Notes'];
+            const rows = records.map(r => {
+                const due = Math.max(0, (Number(r.creditAmount) || 0) - (Number(r.paidAmount) || 0));
+                return [
+                    `"${(r.customerName || '').replace(/"/g, '""')}"`,
+                    `"${r.customerPhone || ''}"`,
+                    r.purchaseDate || '',
+                    r.creditAmount || 0,
+                    r.paidAmount || 0,
+                    r.paymentDate || '',
+                    `"${r.paymentMethod || ''}"`,
+                    due,
+                    `"${(r.notes || '').replace(/"/g, '""')}"`
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Safari_Restaurant_Credit_Report_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toggleBackupMenu();
+            showToast('Excel (CSV) report downloaded!');
+        }
+
+        // Download JSON Backup
+        function downloadBackupJSON() {
+            const payload = { records, customerNotes };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Safari_Restaurant_Backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toggleBackupMenu();
+            showToast('Backup file saved!');
+        }
+
+        // Restore JSON Backup
+        function restoreBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        records = imported;
+                        saveData();
+                        updateUI();
+                        showToast('Backup restored successfully!');
+                    } else if (imported && Array.isArray(imported.records)) {
+                        records = imported.records;
+                        customerNotes = imported.customerNotes || {};
+                        saveData();
+                        updateUI();
+                        showToast('Backup restored successfully!');
+                    } else {
+                        showToast('Invalid backup file format!', 'error');
+                    }
+                } catch (err) {
+                    showToast('Could not read backup file!', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+            toggleBackupMenu();
+        }
+    </script>
+</body>
+</html>
